@@ -19,6 +19,6 @@ jobs:
         with:
           name: psip-gis-windows
           path: |
-            dist/PSIP-GIS-1.0.0-Setup.exe
-            dist/PSIP-GIS-1.0.0-portable.zip
+            dist/PSIP-GIS-1.0.1-Setup.exe
+            dist/PSIP-GIS-1.0.1-portable.zip
             dist/SHA256SUMS.txt
