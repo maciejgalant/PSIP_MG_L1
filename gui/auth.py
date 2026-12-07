@@ -10,16 +10,21 @@ import json
 import os
 import re
 import secrets
+import sys
 import tkinter as tk
 from pathlib import Path
 from tkinter import messagebox, ttk
 
-USERS_FILE = Path(os.getenv("PSIP_USERS_FILE", Path(__file__).with_name("users.json")))
+# Konto w instalacji EXE przetrwa aktualizację programu i nie trafia do GitHuba.
+_default_users = (Path(os.getenv("LOCALAPPDATA", Path.home())) / "PSIP GIS" / "users.json"
+                  if getattr(sys, "frozen", False) else Path(__file__).with_name("users.json"))
+USERS_FILE = Path(os.getenv("PSIP_USERS_FILE", _default_users))
 ITERATIONS = 200_000
 LOGIN_RE = re.compile(r"[A-Za-z0-9_.\-]{3,32}")
 
 
 def _hash(password: str, salt: bytes, iterations: int = ITERATIONS) -> str:
+    # Sól losujemy dla każdego konta; zapisujemy wynik obliczeń zamiast hasła.
     return hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iterations).hex()
 
 
@@ -33,6 +38,8 @@ def load_users() -> dict:
 
 
 def save_users(users: dict) -> None:
+    USERS_FILE.parent.mkdir(parents=True, exist_ok=True)
+    # Najpierw pełny plik tymczasowy, potem podmiana — mniej ryzyka urwanego JSON.
     tmp = USERS_FILE.with_suffix(".tmp")
     tmp.write_text(json.dumps(users, indent=2, ensure_ascii=False), encoding="utf-8")
     tmp.replace(USERS_FILE)

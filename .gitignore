@@ -3,3 +3,8 @@ __pycache__/
 gui/users.json
 gui/users.tmp
 data/wyniki/
+build/
+dist/
+*.spec
+.venv/
+*.pyc

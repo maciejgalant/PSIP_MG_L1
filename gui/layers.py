@@ -118,6 +118,7 @@ class Style:
 # ---------------------------------------------------------------- obiekty i warstwy
 @dataclass
 class Feature:
+    """Jeden obiekt: identyfikator, współrzędne, atrybuty i prostokąt zasięgu."""
     fid: int
     geom: list          # patrz docstring modulu
     attrs: dict
@@ -134,6 +135,7 @@ class Feature:
 
 
 class Layer:
+    """Zbiór obiektów tego samego typu oraz wspólny styl ich wyświetlania."""
     def __init__(self, name: str, kind: str, features: list[Feature] | None = None,
                  fields: list[str] | None = None, source: str = "", style: Style | None = None) -> None:
         self.id = next(_ids)
@@ -236,6 +238,7 @@ def group_rings(rings) -> list[list]:
 
 
 def load_shapefile(path: str | Path, crs_override: CRS | None = None) -> Layer:
+    """SHP/DBF → geometrie i atrybuty → wspólny układ mapy → obiekty Feature."""
     data = read_shapefile(path)
     src = crs_override or crs_from_prj(data.prj) or guess_crs(data.bbox)
     to_map = transformer(src)
@@ -294,9 +297,22 @@ def load_h3_layer(resolution: int) -> Layer:
         f"FROM grid.h3_iop t WHERE resolution = {resolution} ORDER BY h3_id", timeout=600)
     if not lines:
         raise RuntimeError(f"Brak komórek H3 R{resolution} w grid.h3_iop – uruchom „Oblicz IOP” w panelu")
+    return _h3_from_rows([json.loads(line) for line in lines], resolution, "PostGIS grid.h3_iop")
+
+
+def load_demo_layer() -> Layer:
+    """Ten sam model warstwy co w bazie; źródłem jest zapis JSON do demonstracji."""
+    from psip_common import ROOT
+    snapshot = json.loads((ROOT / "data" / "demo_iop_r7.json").read_text(encoding="utf-8"))
+    layer = _h3_from_rows(snapshot["rows"], snapshot["resolution"], snapshot["source"])
+    layer.name += " (demo)"
+    return layer
+
+
+def _h3_from_rows(rows: list[dict], resolution: int, source: str) -> Layer:
+    """Zamienia geometrię GeoJSON i atrybuty na obiekty mapy; bez połączenia z bazą."""
     features, fields = [], []
-    for fid, line in enumerate(lines, start=1):
-        obj = json.loads(line)
+    for fid, obj in enumerate(rows, start=1):
         attrs, geom = obj["a"], obj["g"]
         if not fields:
             fields = list(attrs)
@@ -306,7 +322,7 @@ def load_h3_layer(resolution: int) -> Layer:
     style = Style(mode="graduated", field="iop_norm", vmin=0.0, vmax=1.0, classes=5, colors=list(IOP_RAMP),
                   outline="#64748b", width=0.4 if resolution == 9 else 0.7,
                   labels=["bardzo trudna", "trudna", "przeciętna", "dobra", "bardzo dobra"])
-    layer = Layer(f"H3 R{resolution} – IOP", "polygon", features, fields, "PostGIS grid.h3_iop", style)
+    layer = Layer(f"H3 R{resolution} – IOP", "polygon", features, fields, source, style)
     layer.origin = "h3"
     layer.meta = {"resolution": resolution, "crs": CRS_2180.label}
     return layer

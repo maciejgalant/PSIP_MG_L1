@@ -1,4 +1,106 @@
-# PSIP\_MG\_L1
+# PSIP GIS — H3 i analiza przejezdności terenu
+
+Desktopowy GIS w Tkinter dla powiatu kutnowskiego: warstwy SHP i H3 z PostGIS,
+analiza wag IOP, wyszukiwanie, pomiar, edycja punktów i eksport PDF.
+
+## Uruchomienie
+
+Python 3.11 z Tkinter; GUI nie wymaga pakietów z pip:
+
+    py -3.11 gui/gis_app.py
+
+Utwórz własne konto lokalne i kliknij **Demo IOP**. Zapis rzeczywistych danych QA
+zawiera 236 komórek R7 i działa bez bazy oraz internetu. Suwaki liczą w pamięci.
+Instalator i portable: [GitHub Releases](https://github.com/maciejgalant/PSIP_MG_L1/releases).
+EXE zawiera Pythona i Tkinter. PostGIS i model Qwen to osobne usługi.
+
+## Materiały do obrony
+
+- [Scenariusz, mapa kodu i ćwiczenia](docs/obrona.html) — pobierz i otwórz lokalnie.
+- [84 fiszki offline](docs/fiszki.html) — kategorie, losowanie i zapisywanie postępu.
+- [Import Quizlet / Anki](docs/fiszki-import.txt) — UTF-8, tabulator.
+- [Ćwiczenia Python](tools/practice.py) — pętla, filtr, słowniki i normalizacja.
+- [Pomiary Qwena](docs/qwen-benchmark.json) — trzy zadania i oczekiwane wyniki.
+
+## Struktura
+
+| Moduł | Odpowiedzialność |
+|---|---|
+| gui/gis_app.py | GisApp: cykl życia; GisWindow: główne okno i warstwy |
+| gui/layers.py | Feature, Layer, Style i odczyt danych do modelu mapy |
+| gui/map_canvas.py | Metry ↔ piksele, rysowanie, zoom i mysz |
+| gui/dialogs.py | Okna operacji; AnalysisDialog.recompute: analiza IOP w pamięci |
+| gui/crs.py | Układy 4326, 2180 i 3857 |
+| gui/auth.py | Lokalne konta, sól i PBKDF2-HMAC-SHA256 |
+| gui/shapefile_io.py | Odczyt SHP/DBF i zapis punktów |
+| gui/psip_common.py | Docker/psql, wagi, klasy i kolejka zadań |
+| app/ | Import BDOT, generowanie H3, agregacja i IOP w kontenerze Python |
+| data/, docker/ | Granica i dane demo; środowiska PostGIS i Python |
+| tests/, packaging/, tools/ | Testy, budowanie wydania i narzędzia do nauki |
+
+Przepływ: granica → H3 → import BDOT → agregacja → IOP → Feature/Layer → mapa.
+IOP: min-max kryteriów osobno dla R7/R8/R9, suma z wagami IVRF, normalizacja sumy,
+pięć klas. Wynik jest względny i zależy od danych oraz wag.
+
+## Baza i pełny pipeline
+
+Odczyt istniejącej bazy QA — PowerShell w katalogu projektu:
+
+    $env:PSIP_DB_CONTAINER = 'remote-db-env-qa-postgis-1'
+    py -3.11 gui/gis_app.py
+
+Wybierz H3 z PostGIS. Zmienna umożliwia odczyt; przeliczenie wykonuj we właściwym
+środowisku Python tej bazy. Bez zmiennej program korzysta z lokalnego Compose:
+
+    docker compose -f docker-compose-local.yml up -d --build
+    docker compose -f docker-compose-local.yml exec python python /app/h3_generator.py
+    docker compose -f docker-compose-local.yml exec python python /app/load.py
+
+BDOT wymaga własnych danych wejściowych; patrz app/load_bdot.py. Kolejne kroki:
+aggregate_h3.py oraz compute_iop.py. Nie usuwaj istniejących wolumenów do zwykłego startu.
+Porty: test 5444, QA 5445, main 5446; lokalnie 5447.
+Konta: źródła gui/users.json (ignorowany w Git), EXE %LOCALAPPDATA%/PSIP GIS/users.json.
+PSIP_USERS_FILE nadpisuje lokalizację. Logowanie nie zastępuje uprawnień systemowych.
+
+## Git workflow
+
+    feature/* → env-test → env-qa → main → tag v1.0.0
+
+Osobny PR i merge commit na każdą promocję; bez przepisywania historii.
+CI uruchamia testy przy PR i zmianach gałęzi środowisk. Start Remote Database jest
+ręczny, aby promocja kodu nie powodowała niezamierzonego przeliczania bazy.
+
+    git log --graph --oneline --decorate --all
+    git log --graph --oneline --decorate --simplify-by-decoration main origin/env-qa origin/env-test origin/feature/defense-preparation
+
+## Lokalny Qwen
+
+Ollama i [Qwen2.5-Coder 3B](https://ollama.com/library/qwen2.5-coder:3b):
+
+    ollama pull qwen2.5-coder:3b
+    py -3.11 tools/local_tutor.py
+
+W EXE: PSIP-Qwen.exe. API wyłącznie 127.0.0.1:11434; kontekst 4096, temperatura 0.1,
+maksymalnie 600 tokenów, keep_alive 30 minut. Rozgrzej model przed obroną.
+Kontrola AST wykrywa złą składnię i brak jawnych for/if, gdy wymagane; jedna ponowna
+próba poprawia odpowiedź. Klient nie wykonuje odpowiedzi ani nie zmienia plików.
+Wynik i przypadki brzegowe sprawdza użytkownik. To trener Qwen, nie OpenAI Codex.
+
+## Testy i budowanie Windows
+
+    py -3.11 -m unittest discover -s tests -v
+    py -3.11 -m compileall -q app gui tools tests
+    py -3.11 gui/gis_app.py --smoke-test build/source-smoke.json
+    py -3.11 -m venv .venv
+    .venv\Scripts\python -m pip install -r packaging/requirements-build.txt
+    .\packaging\build_windows.ps1 -Python .\.venv\Scripts\python.exe -Iscc 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+
+W dist/ powstaną instalator, portable ZIP i SHA256SUMS.txt. Workflow Build Windows
+release buduje te same pliki na żądanie. Instalacja dla bieżącego użytkownika,
+ze skrótami i deinstalatorem. Modelu Ollama nie dołączamy do paczki.
+
+## Grupa laboratoryjna — pierwotny spis
+
 - Stanisław - turecki
 - MACIEJ - KUTNOWSKI
 - Daniel - sochaczewski

@@ -18,6 +18,7 @@ TARGET_CRS = "EPSG:2180"
 
 
 def resolutions_from_env():
+    """Czyta i sprawdza listę rozdzielczości; domyślnie generujemy R7, R8 i R9."""
     raw = os.getenv("H3_RESOLUTIONS", "7,8,9")
     try:
         values = [int(value.strip()) for value in raw.split(",")]
@@ -47,6 +48,7 @@ def read_area():
 
 
 def generate(area, resolutions):
+    """Granica powiatu → indeksy H3 → poligony komórek w układzie metrycznym."""
     # H3 expects longitude/latitude GeoJSON; GeoPandas handles EPSG:2180 -> WGS84.
     source = gpd.GeoSeries([area], crs=TARGET_CRS).to_crs("EPSG:4326").iloc[0]
     shape = h3.geo_to_h3shape(source.__geo_interface__)

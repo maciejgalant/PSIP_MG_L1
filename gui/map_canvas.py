@@ -35,6 +35,7 @@ def _segment_distance(px, py, a, b) -> float:
 
 
 class MapCanvas(tk.Canvas):
+    """Widok mapy i mysz: przelicza metry na piksele, rysuje i wskazuje obiekty."""
     def __init__(self, master, app, **kwargs) -> None:
         super().__init__(master, highlightthickness=0, **kwargs)
         self.app = app
@@ -60,6 +61,7 @@ class MapCanvas(tk.Canvas):
 
     # ------------------------------------------------------------ transformacje
     def to_screen(self, x: float, y: float) -> tuple[float, float]:
+        # Oś Y ekranu rośnie w dół, dlatego współrzędną północną odejmujemy.
         w, h = self.winfo_width(), self.winfo_height()
         return w / 2 + (x - self.center[0]) * self.scale_, h / 2 - (y - self.center[1]) * self.scale_
 
