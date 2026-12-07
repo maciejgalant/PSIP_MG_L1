@@ -12,15 +12,7 @@ Python 3.11 z Tkinter; GUI nie wymaga pakietów z pip:
 Utwórz własne konto lokalne i kliknij **Demo IOP**. Zapis rzeczywistych danych QA
 zawiera 236 komórek R7 i działa bez bazy oraz internetu. Suwaki liczą w pamięci.
 Instalator i portable: [GitHub Releases](https://github.com/maciejgalant/PSIP_MG_L1/releases).
-EXE zawiera Pythona i Tkinter. PostGIS i model Qwen to osobne usługi.
-
-## Materiały do obrony
-
-- [Scenariusz, mapa kodu i ćwiczenia](docs/obrona.html) — pobierz i otwórz lokalnie.
-- [84 fiszki offline](docs/fiszki.html) — kategorie, losowanie i zapisywanie postępu.
-- [Import Quizlet / Anki](docs/fiszki-import.txt) — UTF-8, tabulator.
-- [Ćwiczenia Python](tools/practice.py) — pętla, filtr, słowniki i normalizacja.
-- [Pomiary Qwena](docs/qwen-benchmark.json) — trzy zadania i oczekiwane wyniki.
+EXE zawiera Pythona i Tkinter. Pełna baza PostGIS wymaga osobnego środowiska Docker.
 
 ## Struktura
 
@@ -36,7 +28,7 @@ EXE zawiera Pythona i Tkinter. PostGIS i model Qwen to osobne usługi.
 | gui/psip_common.py | Docker/psql, wagi, klasy i kolejka zadań |
 | app/ | Import BDOT, generowanie H3, agregacja i IOP w kontenerze Python |
 | data/, docker/ | Granica i dane demo; środowiska PostGIS i Python |
-| tests/, packaging/, tools/ | Testy, budowanie wydania i narzędzia do nauki |
+| tests/, packaging/ | Testy aplikacji i budowanie wydania |
 
 Przepływ: granica → H3 → import BDOT → agregacja → IOP → Feature/Layer → mapa.
 IOP: min-max kryteriów osobno dla R7/R8/R9, suma z wagami IVRF, normalizacja sumy,
@@ -64,32 +56,19 @@ PSIP_USERS_FILE nadpisuje lokalizację. Logowanie nie zastępuje uprawnień syst
 
 ## Git workflow
 
-    feature/* → env-test → env-qa → main → tag v1.0.0
+    feature/* → env-test → env-qa → main → tag v1.0.1
 
 Osobny PR i merge commit na każdą promocję; bez przepisywania historii.
-CI uruchamia testy przy PR i zmianach gałęzi środowisk. Start Remote Database jest
-ręczny, aby promocja kodu nie powodowała niezamierzonego przeliczania bazy.
+CI uruchamia testy przy PR i zmianach gałęzi środowisk. Start Remote Database
+zachowuje pierwotne wyzwalanie po pushu na env-test, env-qa i main oraz ręczne uruchomienie.
 
     git log --graph --oneline --decorate --all
     git log --graph --oneline --decorate --simplify-by-decoration main origin/env-qa origin/env-test origin/feature/defense-preparation
 
-## Lokalny Qwen
-
-Ollama i [Qwen2.5-Coder 3B](https://ollama.com/library/qwen2.5-coder:3b):
-
-    ollama pull qwen2.5-coder:3b
-    py -3.11 tools/local_tutor.py
-
-W EXE: PSIP-Qwen.exe. API wyłącznie 127.0.0.1:11434; kontekst 4096, temperatura 0.1,
-maksymalnie 600 tokenów, keep_alive 30 minut. Rozgrzej model przed obroną.
-Kontrola AST wykrywa złą składnię i brak jawnych for/if, gdy wymagane; jedna ponowna
-próba poprawia odpowiedź. Klient nie wykonuje odpowiedzi ani nie zmienia plików.
-Wynik i przypadki brzegowe sprawdza użytkownik. To trener Qwen, nie OpenAI Codex.
-
 ## Testy i budowanie Windows
 
     py -3.11 -m unittest discover -s tests -v
-    py -3.11 -m compileall -q app gui tools tests
+    py -3.11 -m compileall -q app gui tests
     py -3.11 gui/gis_app.py --smoke-test build/source-smoke.json
     py -3.11 -m venv .venv
     .venv\Scripts\python -m pip install -r packaging/requirements-build.txt
@@ -97,7 +76,7 @@ Wynik i przypadki brzegowe sprawdza użytkownik. To trener Qwen, nie OpenAI Code
 
 W dist/ powstaną instalator, portable ZIP i SHA256SUMS.txt. Workflow Build Windows
 release buduje te same pliki na żądanie. Instalacja dla bieżącego użytkownika,
-ze skrótami i deinstalatorem. Modelu Ollama nie dołączamy do paczki.
+ze skrótami i deinstalatorem. Paczka zawiera wyłącznie aplikację GIS i jej dane.
 
 ## Grupa laboratoryjna — pierwotny spis
 
