@@ -26,6 +26,7 @@ def connect():
 
 
 def main():
+    """W każdej komórce H3 zlicza punkty, długości linii i powierzchnie BDOT."""
     start = time.monotonic()
     conn = connect()
     try:
