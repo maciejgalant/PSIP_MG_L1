@@ -2,8 +2,11 @@
 name: Start Remote Database
 
 on:
-  # Wdrożenie bazy jest świadomą operacją; testy PR wykonuje ci.yml.
-  # Wybrana gałąź workflow_dispatch wyznacza środowisko test / QA / main.
+  push:
+    branches:
+      - env-test
+      - env-qa
+      - main
   workflow_dispatch:
 
 permissions:

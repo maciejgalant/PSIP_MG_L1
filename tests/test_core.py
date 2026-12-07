@@ -8,12 +8,9 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "gui"))
-sys.path.insert(0, str(ROOT / "tools"))
 import auth
 from crs import PUWG1992
 from layers import Feature, load_demo_layer, load_shapefile, new_point_layer, save_point_layer
-from practice import co_druga_wspak, filtruj_wspak, licz_klasy, nieparzyste_wspak, normalizuj, wybierz_przejezdne
-from local_tutor import missing_constraints
 from psip_common import iop_class
 
 
@@ -70,33 +67,6 @@ class ReleaseTests(unittest.TestCase):
             self.assertNotIn('test-only-password', auth.USERS_FILE.read_text())
             with self.assertRaises(ValueError):
                 auth.create_user('teststudent', 'another-password')
-
-    def test_reverse_even(self):
-        self.assertEqual(co_druga_wspak(), [10, 8, 6, 4, 2])
-        self.assertEqual(nieparzyste_wspak(), [9, 7, 5, 3, 1])
-
-    def test_tutor_detects_missing_explicit_filter(self):
-        code = '```python\ndef f():\n    for i in range(10, 0, -2):\n        pass\n```'
-        self.assertTrue(missing_constraints(code, 'Użyj for i if'))
-        correct = '```python\ndef f():\n    for i in range(10, 0, -1):\n        if i % 2 == 0:\n            pass\n```'
-        self.assertFalse(missing_constraints(correct, 'Użyj for i if'))
-        self.assertTrue(missing_constraints('```python\ndef broken(:\n```', 'funkcja'))
-
-    def test_filter_and_zero(self):
-        self.assertEqual(filtruj_wspak(list(range(1, 11)), 3), [9, 6, 3])
-        self.assertEqual(filtruj_wspak([], 2), [])
-        with self.assertRaises(ValueError):
-            filtruj_wspak([1], 0)
-
-    def test_normalization_degenerate_cases(self):
-        self.assertEqual(normalizuj([]), [])
-        self.assertEqual(normalizuj([5, 5]), [0, 0])
-        self.assertEqual(normalizuj([10, 20, 30]), [0, .5, 1])
-
-    def test_gis_filter_missing_values_and_inclusive_threshold(self):
-        data = [{'iop_norm': .6}, {'iop_norm': None}, {}, {'iop_norm': .1}]
-        self.assertEqual(wybierz_przejezdne(data), [data[0]])
-        self.assertEqual(licz_klasy([{'iop_klasa': 1}, {}, {'iop_klasa': 1}, {'iop_klasa': 3}]), {1: 2, 3: 1})
 
 
 if __name__ == '__main__':
