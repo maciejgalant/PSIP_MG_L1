@@ -52,6 +52,7 @@ def target_table(layer_name: str, geometry_type: str) -> str:
 
 
 def main():
+    """Odnajduje warstwy BDOT i importuje je do schematu bdot w PostGIS."""
     if not SOURCE.is_file():
         raise FileNotFoundError(f"Brak pliku BDOT10k: {SOURCE}")
     if not DB_PASSWORD:

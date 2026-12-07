@@ -6,13 +6,16 @@ Baza i skrypty dzialaja w kontenerach z docker-compose-local.yml.
 from __future__ import annotations
 
 import csv
+import os
 import queue
 import re
 import subprocess
+import sys
 import threading
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+# W EXE pliki projektu leżą obok programu; w PyCharmie poziom nad gui/.
+ROOT = Path(sys.executable).parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parents[1]
 COMPOSE = ROOT / "docker-compose-local.yml"
 WEIGHTS_FILE = ROOT / "app" / "iop_weights.csv"
 WEIGHT_FIELDS = ["kryterium", "waga", "klasa_bdot", "uzasadnienie"]
@@ -20,6 +23,11 @@ WEIGHT_FIELDS = ["kryterium", "waga", "klasa_bdot", "uzasadnienie"]
 COMPOSE_CMD = ["docker", "compose", "-f", str(COMPOSE)]
 PSQL_CMD = COMPOSE_CMD + ["exec", "-T", "postgis", "psql", "-X", "-A", "-t",
                           "-P", "pager=off", "-U", "psip", "-d", "psip"]
+# Pozwala czytać istniejącą bazę test/QA/main bez tworzenia nowego wolumenu.
+DB_CONTAINER = os.getenv("PSIP_DB_CONTAINER", "").strip()
+if DB_CONTAINER:
+    PSQL_CMD = ["docker", "exec", "-i", DB_CONTAINER, "psql", "-X", "-A", "-t",
+                "-P", "pager=off", "-U", "psip", "-d", "psip"]
 
 # Te same przedzialy i kolory co w app/compute_iop.py i app/iop_style.qml.
 CLASS_EDGES = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]
@@ -32,6 +40,9 @@ H3_ID = re.compile(r"[0-9a-f]{15}")
 
 def compose_python(script: str) -> list[str]:
     """Polecenie uruchamiajace skrypt z app/ w kontenerze python."""
+    if DB_CONTAINER:
+        raise RuntimeError("Dla PSIP_DB_CONTAINER dostępny jest odczyt bazy i analiza na mapie. "
+                           "Przeliczanie w bazie uruchom w jej środowisku Python.")
     return COMPOSE_CMD + ["exec", "-T", "python", "python", f"/app/{script}"]
 
 
@@ -88,6 +99,7 @@ class CommandRunner:
         self.busy = False
 
     def start(self, title: str, command: list[str]) -> bool:
+        # Tkinter obsługujemy w głównym wątku; pracownik wysyła tylko dane do kolejki.
         if self.busy:
             return False
         self.busy = True

@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import dialogs  # noqa: E402
 from auth import LoginWindow  # noqa: E402
 from crs import DISPLAY_CRS, PUWG1992, format_coords  # noqa: E402
-from layers import Feature, Layer  # noqa: E402
+from layers import Feature, Layer, load_demo_layer, load_shapefile  # noqa: E402
 from map_canvas import MapCanvas  # noqa: E402
 from ui_common import THEMES, apply_theme  # noqa: E402
 
@@ -28,6 +28,7 @@ SCALES = ["1:2 000", "1:5 000", "1:10 000", "1:25 000", "1:50 000", "1:100 000",
 
 
 class GisWindow(tk.Toplevel):
+    """Główne okno: łączy dane warstw, płótno mapy i polecenia użytkownika."""
     def __init__(self, root: "GisApp", user: str) -> None:
         super().__init__(root.tk_root)
         self.root_app = root
@@ -58,8 +59,14 @@ class GisWindow(tk.Toplevel):
         self.configure(bg=self.theme["bg"])
         toolbar = ttk.Frame(self, padding=(8, 6, 8, 4))
         toolbar.pack(fill="x")
+        # Dwa rzędy mieszczą wszystkie działania również na ekranie laptopa.
+        primary_tools = ttk.Frame(toolbar)
+        primary_tools.pack(fill="x")
+        secondary_tools = ttk.Frame(toolbar)
+        secondary_tools.pack(fill="x", pady=(4, 0))
         self.tool_buttons: dict[str, ttk.Button] = {}
         tools = [
+            ("demo", "Demo IOP", self.load_demo),
             ("shp", "Wczytaj SHP", lambda: dialogs.LoadShpDialog(self).show()),
             ("h3", "H3 z PostGIS", lambda: dialogs.H3Dialog(self).show()),
             ("|", None, None),
@@ -75,16 +82,19 @@ class GisWindow(tk.Toplevel):
             ("theme", "Jasny / ciemny", lambda: dialogs.ThemeDialog(self).show()),
             ("pdf", "Eksport PDF", lambda: dialogs.PdfDialog(self).show()),
         ]
+        tool_row = primary_tools
         for key, text, command in tools:
+            if key == "measure":
+                tool_row = secondary_tools
             if key == "|":
-                ttk.Separator(toolbar, orient="vertical").pack(side="left", fill="y", padx=6, pady=2)
+                ttk.Separator(tool_row, orient="vertical").pack(side="left", fill="y", padx=6, pady=2)
                 continue
-            button = ttk.Button(toolbar, text=text, command=command, style="Tool.TButton")
+            button = ttk.Button(tool_row, text=text, command=command, style="Tool.TButton")
             button.pack(side="left", padx=2)
             self.tool_buttons[key] = button
-        ttk.Button(toolbar, text="Wyloguj", command=lambda: dialogs.LogoutDialog(self).show(),
+        ttk.Button(secondary_tools, text="Wyloguj", command=lambda: dialogs.LogoutDialog(self).show(),
                    style="Tool.TButton").pack(side="right", padx=2)
-        ttk.Label(toolbar, text=f"Zalogowano: {self.user}", style="Muted.TLabel").pack(side="right", padx=10)
+        ttk.Label(secondary_tools, text=f"Zalogowano: {self.user}", style="Muted.TLabel").pack(side="right", padx=10)
 
         status = ttk.Frame(self, style="Panel.TFrame")
         status.pack(fill="x", side="bottom")
@@ -160,7 +170,24 @@ class GisWindow(tk.Toplevel):
         self.layer_canvas.yview_scroll(-1 if event.delta > 0 else 1, "units")
 
     # ================================================================ warstwy
+    def load_demo(self) -> None:
+        """Otwiera zapis rzeczywistych danych R7 z QA, także bez bazy i internetu."""
+        from psip_common import ROOT
+        try:
+            # Najpierw czytamy oba pliki, dopiero potem zmieniamy widok mapy.
+            county = load_shapefile(ROOT / "data" / "powiat.shp")
+            iop = load_demo_layer()
+        except Exception as exc:
+            dialogs.error(self, "Dane demonstracyjne", str(exc))
+            return
+        county.style.no_fill = True
+        self.add_layer(iop)
+        self.add_layer(county, zoom=False)
+        self.set_active(iop)
+        self.message.set("Demo: zapis danych QA, H3 R7. Analiza suwakami działa lokalnie.")
+
     def add_layer(self, layer: Layer, zoom: bool = True) -> None:
+        # Indeks 0 to warstwa na wierzchu; płótno rysuje listę od końca.
         self.layers.insert(0, layer)
         self.active = layer
         self.refresh_layers()
@@ -405,6 +432,7 @@ class GisWindow(tk.Toplevel):
 
 
 class GisApp:
+    """Cykl życia programu: ukryty korzeń Tk, logowanie i główne okno mapy."""
     def __init__(self) -> None:
         self.tk_root = tk.Tk()
         self.tk_root.withdraw()
@@ -434,4 +462,8 @@ class GisApp:
 
 
 if __name__ == "__main__":
-    GisApp().run()
+    if len(sys.argv) == 3 and sys.argv[1] == "--smoke-test":
+        from release_smoke import run
+        run(sys.argv[2])
+    else:
+        GisApp().run()

@@ -509,13 +509,19 @@ class AnalysisDialog(Modal):
         return True
 
     def save_and_compute(self) -> None:
+        # Sprawdzenie środowiska przed zapisem i zablokowaniem przycisku.
+        try:
+            command = compose_python("compute_iop.py")
+        except RuntimeError as exc:
+            error(self.app, "Obliczenie IOP", str(exc))
+            return
         if self.runner.busy or not self.save_csv():
             return
         self.btn_db.state(["disabled"])
         self.log.configure(state="normal")
         self.log.delete("1.0", "end")
         self.log.configure(state="disabled")
-        self.runner.start("Obliczenie IOP", compose_python("compute_iop.py"))
+        self.runner.start("Obliczenie IOP", command)
         self.after(100, self._poll)
 
     def _poll(self) -> None:
