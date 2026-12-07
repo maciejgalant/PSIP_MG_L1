@@ -1,0 +1,36 @@
+{
+  "model": "qwen2.5-coder:3b",
+  "context": 4096,
+  "cases": [
+    {
+      "task": "co_druga_wspak",
+      "attempts": 2,
+      "first_text_seconds": 0.401,
+      "total_seconds": 6.117,
+      "passed": true,
+      "result": "[10, 8, 6, 4, 2]",
+      "tokens_per_second": 63.5,
+      "code": "```python\ndef co_druga_wspak():\n    result = []\n    for i in range(10, 0, -1):\n        if i % 2 == 0:\n            result.append(i)\n    return result\n```\n\nExample call:\n```python\nprint(co_druga_wspak())\n```\n\nExpected output:\n```\n[10, 8, 6, 4, 2]\n```\n\nExplanation:\n- The function `co_druga_wspak` initializes an empty list `result`.\n- It uses a `for` loop to iterate over a range from 10 to 1 (inclusive) with a step of -1.\n- Inside the loop, it checks if the current number `i` is even using the condition `i % 2 == 0`.\n- If the condition is true, it appends the number to the `result` list.\n- Finally, it returns the `result` list."
+    },
+    {
+      "task": "filtruj",
+      "attempts": 1,
+      "first_text_seconds": 0.054,
+      "total_seconds": 3.837,
+      "passed": true,
+      "result": "[2, 10]",
+      "tokens_per_second": 63.4,
+      "code": "```python\ndef filtruj(liczby):\n    wynik = []\n    for liczba in liczby:\n        if liczba > 0 and liczba % 2 == 0:\n            wynik.append(liczba)\n    return wynik\n```\n\nExample call:\n```python\nfiltruj([1, 2, 3, 4, 5, 6, -2, -4, 0, 8])\n```\n\nExpected output:\n```\n[2, 4, 6, 8]\n```\n\nExplanation:\n1. The function `filtruj` takes a list of integers as input.\n2. It initializes an empty list `wynik` to store the positive even numbers.\n3. It iterates over each number in the input list `liczby`.\n4. For each number, it checks if the number is greater than 0 and even using the condition `liczba > 0 and liczba % 2 == 0`.\n5. If the condition is true, the number is appended to the `wynik` list.\n6. Finally, the function returns the `wynik` list"
+    },
+    {
+      "task": "suma",
+      "attempts": 1,
+      "first_text_seconds": 0.052,
+      "total_seconds": 3.189,
+      "passed": true,
+      "result": "12",
+      "tokens_per_second": 63.8,
+      "code": "```python\ndef suma(liczby):\n    suma = 0\n    for liczba in liczby:\n        if liczba > 0:\n            suma += liczba\n    return suma\n```\n\nExample call:\n```python\nliczby = [1, -2, 3, 4, -5, 6]\nprint(suma(liczby))  # Expected output: 14\n```\n\nExplanation:\n- The function `suma` takes a list of integers `liczby` as input.\n- It initializes a variable `suma` to 0, which will hold the sum of positive numbers.\n- It iterates over each number in the list using a `for` loop.\n- For each number, it checks if the number is greater than 0 using an `if` statement.\n- If the number is positive, it adds the number to `suma`.\n- Finally, it returns the total sum of positive numbers."
+    }
+  ]
+}
